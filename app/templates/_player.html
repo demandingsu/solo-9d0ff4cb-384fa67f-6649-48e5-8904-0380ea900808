@@ -1,8 +1,28 @@
 {# 可播放画格预览；变量 player_frames: [{id,name,url,...}] #}
+{# 镜头页（index.html）与补拍单详情页（order_detail.html）共用本片段，
+   播放器状态机见 app/static/app.js 的 createShotPlayer()。 #}
 <section class="card player-card" id="shot-player" data-player>
-  <div class="player-stage">
+  <div class="player-stage" id="player-stage">
     <img id="stage-img" alt="当前画格预览"{% if player_frames %} src="{{ player_frames[0].url }}"{% endif %}>
     <div class="stage-empty" id="stage-empty"{{ '' if player_frames else ' hidden' }}>镜头里还没有画格</div>
+
+    {# 等图提示：不换画面、不换格号，只提示下一格正在加载 #}
+    <div class="stage-wait" id="stage-wait" hidden aria-live="polite">
+      <span class="stage-spinner" aria-hidden="true"></span>
+      <span class="stage-wait-text" id="stage-wait-text">下一格图片加载中…</span>
+    </div>
+
+    {# 加载失败：停在最后已显示的画面，标出失败格并提供重试 #}
+    <div class="stage-error" id="stage-error" hidden role="alert">
+      <div class="stage-error-box">
+        <p class="stage-error-title">⚠ 第 <span id="stage-error-num">?</span> 格图片加载失败</p>
+        <p class="stage-error-sub">播放已停在第 <strong id="stage-error-hold">?</strong> 格，当前画面保持不变</p>
+        <button type="button" class="btn btn-primary btn-sm" id="stage-retry-btn" data-act="retry-frame">
+          重试第 <span id="stage-retry-num">?</span> 格
+        </button>
+      </div>
+    </div>
+
     <div class="stage-meta">
       <span class="stage-counter" id="stage-counter">{{ '1 / ' ~ player_frames|length if player_frames else '0 / 0' }}</span>
       <span class="stage-name" id="stage-name">{{ player_frames[0].name if player_frames else '' }}</span>
@@ -24,7 +44,8 @@
         <option value="16">16 fps</option>
       </select>
     </label>
-    <span class="player-hint">空格 播放/暂停 · ← → 逐格 · 循环播放</span>
+    <span class="player-status" id="player-status" role="status" aria-live="polite">就绪</span>
+    <span class="player-hint">空格 播放/暂停 · ← → 逐格 · 等图时停在当前格 · 循环播放</span>
   </div>
   <div class="player-strip" id="player-strip" aria-label="画格条">
     {% for f in player_frames %}

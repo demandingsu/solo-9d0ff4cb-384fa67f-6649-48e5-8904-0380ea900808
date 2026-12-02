@@ -91,7 +91,14 @@ python3 run.py                              # 监听 0.0.0.0:8000
 ├── requirements.txt          # Flask==3.1.3, Pillow==13.0.0
 ├── run.py                    # 入口：create_app() + app.run
 ├── tests/
-│   └── selftest.py           # 96 项端到端断言（Flask test client + 标准库造 PNG）
+│   ├── selftest.py           # 96 项端到端断言（Flask test client + 标准库造 PNG）
+│   └── player_lab/           # 播放器真实浏览器自测（Playwright + 慢图/故障代理，见第 8 节）
+│       ├── run_player_lab.sh       # 一键：python run.py 启原网页 + 慢代理 + 34 项浏览器断言
+│       ├── player_browser_check.mjs / edge_empty_player_check.mjs
+│       ├── slow_proxy.mjs          # /media/frame 延迟 / 500 / 断连注入 + 时序日志
+│       ├── make_demo_frames.py     # 8 张带大号序号的演示 PNG
+│       ├── README.md               # 运行方法与覆盖矩阵
+│       └── evidence/               # JSON 报告与关键截图
 └── app/
     ├── __init__.py           # 应用工厂、密钥持久化、404/413/500 处理
     ├── config.py             # DATA_DIR / 上传上限等配置
@@ -199,15 +206,22 @@ PYTHONPATH=/tmp/pylibs python3 tests/selftest.py   # 有正常装依赖的环境
 
 ## 6. 未完成的部分 / 已知限制（如实说明）
 
-1. **未能在本沙箱实际运行 Docker Compose**：环境中没有 `docker`/`podman` CLI 与
-   Docker 守护进程，当前用户为非 root（uid 1001），无法安装/启动。已验证：
-   Compose YAML 语法与结构、Dockerfile 指令、`requirements.txt` 锁定版本与本地实测版本一致
-   （Flask 3.1.3 / Pillow 13.0.0 / Python 3.11），且应用以 Dockerfile 中相同的
-   `python run.py` 入口在真实端口完成了 HTTP 冒烟。**在有 Docker 的机器上执行
-   `docker compose up --build` 应可直接运行，但这一步本环境未执行。**
-2. **前端 JS 未做真实浏览器自动化测试**：播放器、拖拽调序、文件拖放、快捷键等只做了
-   代码实现与静态资源可达性验证；业务正确性由 Flask test client / curl 在服务端与
-   模板渲染层覆盖。所有 JS 增强功能都有原生表单按钮兜底（增删、移动、换图、上传、确认）。
+1. **未能在本沙箱实际运行 Docker Compose（本轮再次确认）**：环境中没有 `docker`/`podman`
+   CLI 与 Docker 守护进程，当前用户为非 root（uid 1001），且用户命名空间不可用
+   （`unshare -Urn` → Operation not permitted），rootless 容器也无法启动。已验证：
+   Compose YAML 语法与结构（build/ports/volumes/environment）、Dockerfile 指令、
+   `requirements.txt` 锁定版本与本地实测版本一致（Flask 3.1.3 / Pillow 13.0.0 /
+   Python 3.11），且应用以 Dockerfile 中相同的 `python run.py` 入口、相同环境变量
+   在真实端口完成了 HTTP 冒烟与本轮全部浏览器演示（`tests/player_lab/run_player_lab.sh`
+   自动编排）。**在有 Docker 的机器上执行 `docker compose up --build` 应可直接运行，
+   但 `docker compose` 这一步本环境始终未执行。**
+2. **前端播放器已做真实浏览器自动化，但其余 JS 交互仍未全量自动化**：
+   本轮针对共用播放器新增了 Playwright + 真实 Chromium 套件
+   （`tests/player_lab/`，主套件 34 项断言 + 空镜头边界 9 项全部通过，
+   含慢代理锁步播放、等待中切格竞态、失败/重试，证据在
+   `tests/player_lab/evidence/`）；拖拽调序、文件拖放、上传预览、勾选计数、
+   快捷键等仍只做了代码实现与静态资源可达性验证。所有 JS 增强功能都有原生
+   表单按钮兜底（增删、移动、换图、上传、确认）。
 3. **单镜头、单用户、无鉴权**：应用管理一个镜头序列，面向剪辑师本机/小团队内网使用；
    没有登录、多镜头/多项目、权限与审计用户概念。
 4. **仅支持 PNG**：不接受 JPEG/视频；单次请求总体上限约 72MB、单图默认 64MB
@@ -229,7 +243,117 @@ PYTHONPATH=/tmp/pylibs python3 tests/selftest.py   # 有正常装依赖的环境
 - 模板：`app/templates/base.html`、`index.html`、`orders.html`、`order_detail.html`、
   `error.html`、`_player.html`
 - 静态：`app/static/app.css`、`app/static/app.js`
-- 测试与文档：`tests/selftest.py`、`README.md`
+- 测试与文档：`tests/selftest.py`、`tests/player_lab/`（浏览器播放器实验室）、`README.md`
 
 运行期数据目录默认 `/workspace/data`（已被 `.gitignore` 忽略）；自测使用系统临时目录，
 HTTP 冒烟使用 `/tmp/shot-smoke-data`，均未在仓库内留下运行数据。
+
+---
+
+## 8. 慢图播放器修复与实测（镜头页 + 补拍单共用播放器）
+
+### 8.1 故障根因（修复前）
+
+旧 `app/static/app.js` 的播放器用 `setInterval(1000/fps)` 每拍执行 `go(idx+1)`，
+而 `render()` 只是同步把 `#stage-img.src` 改成新格 URL、**立刻**更新格号/名称/高亮：
+
+1. **号先走、画停在上一格**：图片字节未到达时浏览器仍显示旧图，格号却已 +1；
+   画面与格号没有任何「同帧提交」约束。
+2. **慢格被直接跳过**：定时器不看图片是否加载完成；慢格的 `src` 刚赋值就被下一拍
+   覆盖，请求/解码被取消，该格从未上屏。
+3. **异步回调无代次保护**：图片 `onload` 与用户点击互不感知；点别的格后，迟到的
+   旧图加载链仍可能改 `src`/状态，且旧定时器链会让播放按原节奏自行推进。
+4. 加载失败没有任何处理：坏图只表现为碎图，播放继续空转，失败格无标记、无重试。
+
+该播放器由 `app/templates/_player.html` 一个片段同时渲染在镜头页 `/`
+（`index.html` include）和补拍单详情页 `/orders/<id>`（`order_detail.html` include），
+所以一处修复两页同时生效。
+
+### 8.2 修复内容（改动文件）
+
+- `app/static/app.js`：用 `createShotPlayer()` 状态机重写播放器核心（上传/拖拽/
+  勾选等其余功能原样保留）：
+  - **唯一提交点 `commit(i)`**：仅当目标格图片经独立 `Image` 预加载且
+    `complete && naturalWidth>0` 后，在同一个同步步骤里切换舞台 `src`、alt、
+    `#stage-counter`、`#stage-name`、胶片条 `active` 高亮与滚动；格号与画面永不同步错位。
+  - **自调度顺序循环 `playbackLoop`**：`commit` 后按 `dwell=clamp(round(1000/fps),40,…)`
+    停留（帧率切换即时以新间隔从当前格重新计时）；下一格未就绪则 `showWait(next)`
+    并挂起等待，`idx`/舞台/格号保持在最后已显示格；图到才 `commit(next)` 并继续，
+    循环回绕。等待期间播放意图保持（按钮仍是 ❚❚），只是推进暂停在当前画面。
+  - **首格就绪即开播 + 有界后台预取（并发 4）**：开播不等全部图片；长镜头可立即播放，
+    其余格后台预热，播放路径对所需格的加载 Promise 去重复用。
+  - **异步代次 `token`**：每次点缩略图/管理网格缩略图/首末格/◀▶/方向键/暂停/重播/
+    改帧率都递增代次；所有图片回调与循环续体先校验代次，迟到的旧格响应一律丢弃。
+    点胶片条或管理网格画格走 `selectFrame(i)`：**立即暂停**（按钮 ▶）并作废旧循环；
+    因此等待中切格后，旧慢图不能盖掉新选择，播放也不会自行恢复。◀▶/方向键保留
+    播放意图，播放中步进则从新格重新计停留。
+  - **失败停机与重试**：任一格加载失败 → `haltAt(i)`：`playing=false`、按钮回 ▶、
+    清掉循环代次；舞台保留最后成功格图片；`#stage-error` 错误层写明
+    「第 N 格加载失败 / 播放已停在第 M 格」并提供「重试第 N 格」；胶片条失败格加
+    `thumb-failed` 红框 + ⚠ 角标（点击该缩略图也会重新弹出错误层）。重试以
+    `_retry=<attempt>-<ts>` 唯一 URL 强制重新请求，成功后该格与格号一起显示、红标
+    移除，播放器保持暂停，用户按 ▶ 即从该格继续顺序播放。
+  - 新增等待提示条（旋转 spinner + 「第 N 格图片加载中…」）、`#player-status`
+    实时状态行（`aria-live`）、`shotplayer:commit` / `shotplayer:error` 自定义事件、
+    以及 `window.__shotPlayer.state()/select/play/pause/retry` 自测钩子。
+  - 空镜头边界（订单详情页在画格被全删后仍包含本片段）：隐藏舞台 img、显示
+    「镜头里还没有画格」、`0 / 0`、控件禁用，不误报加载失败。
+- `app/templates/_player.html`：新增 `#stage-wait` 等待条、`#stage-error` 失败层与
+  `#stage-retry-btn`、`#player-status` 状态行（原有 ID/控件/JSON 数据契约全部保留，
+  旧选择器与表单兜底不受影响）。
+- `app/static/app.css`：新增等待 spinner/提示条、失败遮罩卡片、状态行配色、
+  `.player-thumb.thumb-failed`（红框+⚠）与 `.thumb-pending`（琥珀虚线脉冲）样式，
+  以及 `#stage-img[hidden]{display:none}` 与窄屏适配。
+- `tests/player_lab/`：新增真实浏览器实验室（见该目录 README），不影响应用与镜像。
+
+### 8.3 实测结果（本轮收尾核对）
+
+1. **后端回归**：`PYTHONPATH=/tmp/pylibs python3 tests/selftest.py` →
+   **通过 96 项，失败 0 项**（6 个场景全部照旧；本轮未改任何后端逻辑）；
+   `node --check app/static/app.js` 与 `python -m compileall app run.py tests` 通过。
+2. **真实浏览器套件（Chromium 140 + Playwright，经 `run_player_lab.sh` 一键编排，
+   应用以 Dockerfile 同款 `python run.py` 入口在 127.0.0.1:8000 运行，
+   慢代理对 `/media/frame/` 注入 1000ms 延迟）**：主套件 **34/34 通过**
+   （报告 `tests/player_lab/evidence/browser-check-report.json`）：
+   - 镜头页与补拍单详情页各跑一遍慢图锁步播放：100ms 采样下
+     「舞台图 URL 下标 == 播放器下标 == 格号」**零不一致**（134/131 个采样点），
+     上屏图全部 `naturalWidth>0`；提交事件序列均为
+     `[0,1,2,3,4,5,6,7,0,1,…]` 逐格循环、**无跳格**；捕获到等待采样
+     （如 `index=5, waitIndex=6, counter="6 / 8"`，截图
+     `home-slow-waiting.png` / `order-slow-waiting.png`：画面停在第 6 格、
+     格号 `6 / 8`、顶部「第 7 格图片加载中…」）；两页均无 JS 错误。
+   - 等待中切格竞态（路由闸门精确控制第 3、6 格到达）：停在第 2 格等第 3 格时
+     点第 6 格 → 立即暂停、`thumb-pending` 标记出现、格号仍 `2 / 8`
+     （`race-2-new-selected-waiting.png`）；旧第 3 格迟到后提交日志无旧格；
+     新第 6 格到达才一起切到 `6 / 8`（`race-4-new-shown.png`）；再观察 1.6s
+     不漂移、不自行恢复；全程提交序列仅 `[0,1,5]`。
+   - 失败/重试（第 4 格注入 500）：停在第 3 格、舞台仍是第 3 格已解码图、
+     错误层与红标正确（`failure-1-halted.png`）；点重试后第 4 格带新 `_retry`
+     请求成功并与格号一起显示、红标消失、保持暂停（`failure-2-retried.png`）；
+     再播放可推进到第 6 格以后（`failure-3-resumed.png`）。
+   - 空镜头边界 `edge_empty_player_check.mjs`：**9/9 通过**
+     （`edge-empty-report.json`、`edge-empty-order.png`）。
+3. **Docker Compose 核对**：本沙箱无 docker CLI/守护进程、非 root 且禁止用户命名空间，
+   无法实际 `docker compose up`；已用 PyYAML 校验 `docker-compose.yml` 的
+   build/ports(`8000:8000`)/volumes(`./data:/app/data`)/环境变量结构与 Dockerfile
+   的 `CMD ["python","run.py"]`、HEALTHCHECK、锁定依赖一致。演示使用与容器完全相同的
+   启动命令与端口，慢代理/浏览器测试均打在该真实服务上。
+
+复现：`cd tests/player_lab && npm install && npx playwright install chromium`，
+然后在仓库根执行 `bash tests/player_lab/run_player_lab.sh`（沙箱内的库/字体适配见
+`tests/player_lab/README.md`）。
+
+### 8.4 未完成项 / 限制（如实说明）
+
+1. **未在本环境真正执行 `docker compose up --build`**（环境无 Docker 且无 root/
+   userns）；容器路径仅做了静态结构核对与同款入口的等价运行。在有 Docker 的机器上
+   Compose 启动原网页不受本轮前端改动影响（镜像只拷贝 `app/` 与 `run.py`，
+   静态文件由 Flask 直接读取）。
+2. 浏览器自动化覆盖了播放器的全部需求路径，但**未做**多浏览器（Firefox/WebKit）、
+   真实弱网（丢包/带宽限制，仅用固定延迟代理与路由 500/abort）、以及视频级长时间
+   稳定性（套件覆盖约 15 秒/轮、3 个场景）测试；截图为 1440×1000 视口。
+3. 重试采用「强制重新请求该格」策略；若失败是服务端持续 500，重试仍会进入同一失败层，
+   不会自动无限重试（符合「标出失败格并可重试」的要求）。
+4. 本轮只改前端播放器及其模板/样式与测试目录，**未改任何后端接口/数据模型**；
+   既有 96 项后端自测保持全绿。
+

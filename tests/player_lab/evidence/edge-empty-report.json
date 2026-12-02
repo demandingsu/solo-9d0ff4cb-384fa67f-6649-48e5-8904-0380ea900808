@@ -1,0 +1,52 @@
+{
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "results": [
+    {
+      "name": "订单页播放器存在且暴露状态钩子",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无画格时格号为 0 / 0",
+      "ok": true,
+      "detail": "0 / 0"
+    },
+    {
+      "name": "空状态提示可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "不显示等待层",
+      "ok": true,
+      "detail": "waitHidden=true"
+    },
+    {
+      "name": "不显示失败层（不应把空镜头误判为加载失败）",
+      "ok": true,
+      "detail": "errorHidden=true failedIndex=-1"
+    },
+    {
+      "name": "状态文案提示镜头里还没有画格",
+      "ok": true,
+      "detail": "镜头里还没有画格"
+    },
+    {
+      "name": "播放按钮为禁用态",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "页面无 JS 错误",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "镜头页无画格时渲染空状态而非播放器",
+      "ok": true,
+      "detail": "player=false title=镜头还是空的"
+    }
+  ]
+}

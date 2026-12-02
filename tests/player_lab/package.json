@@ -1,0 +1,14 @@
+{
+  "name": "stopmotion-player-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "慢图播放器真实浏览器自测：锁步切换、等待中切格竞态、失败标记与重试（Playwright）",
+  "scripts": {
+    "check": "node player_browser_check.mjs",
+    "proxy": "node slow_proxy.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.55.0"
+  }
+}

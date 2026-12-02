@@ -1,0 +1,180 @@
+{
+  "generatedAt": "2026-12-02T21:42:04.941Z",
+  "direct": "http://127.0.0.1:8000",
+  "proxy": "http://127.0.0.1:8010",
+  "total": 34,
+  "passed": 34,
+  "failed": 0,
+  "results": [
+    {
+      "name": "采样全程 画面URL下标 == 播放器下标 == 格号",
+      "ok": true,
+      "detail": "不一致采样 0/133"
+    },
+    {
+      "name": "上屏图片均已解码（naturalWidth>0）",
+      "ok": true,
+      "detail": "未解码采样 0"
+    },
+    {
+      "name": "提交序列逐格推进、无跳过",
+      "ok": true,
+      "detail": "序列=[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7]"
+    },
+    {
+      "name": "14 秒内 0..7 全部按序显示过",
+      "ok": true,
+      "detail": "到达序列=[0,1,2,3,4,5,6,7]"
+    },
+    {
+      "name": "慢图期间出现「等待下一格、画面留当前格」状态",
+      "ok": true,
+      "detail": "等待采样 5 条；例：{\"index\":5,\"waitIndex\":6,\"counter\":\"6 / 8\",\"waitHidden\":false}"
+    },
+    {
+      "name": "等待时格号始终等于最后已显示格（不提前跳号）",
+      "ok": true,
+      "detail": "不一致 0"
+    },
+    {
+      "name": "页面无未捕获 JS 错误",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "采样全程 画面URL下标 == 播放器下标 == 格号",
+      "ok": true,
+      "detail": "不一致采样 0/131"
+    },
+    {
+      "name": "上屏图片均已解码（naturalWidth>0）",
+      "ok": true,
+      "detail": "未解码采样 0"
+    },
+    {
+      "name": "提交序列逐格推进、无跳过",
+      "ok": true,
+      "detail": "序列=[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7]"
+    },
+    {
+      "name": "14 秒内 0..7 全部按序显示过",
+      "ok": true,
+      "detail": "到达序列=[0,1,2,3,4,5,6,7]"
+    },
+    {
+      "name": "慢图期间出现「等待下一格、画面留当前格」状态",
+      "ok": true,
+      "detail": "等待采样 2 条；例：{\"index\":5,\"waitIndex\":6,\"counter\":\"6 / 8\",\"waitHidden\":false}"
+    },
+    {
+      "name": "等待时格号始终等于最后已显示格（不提前跳号）",
+      "ok": true,
+      "detail": "不一致 0"
+    },
+    {
+      "name": "页面无未捕获 JS 错误",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "播放停在第 2 格（0-based index=1）等第 3 格",
+      "ok": true,
+      "detail": "index=1 counter=2 / 8 wait=2"
+    },
+    {
+      "name": "点新格后立即暂停（按钮 ▶、playing=false）",
+      "ok": true,
+      "detail": "playing=false btn=▶"
+    },
+    {
+      "name": "新选择成为等待目标（waitIndex=5），但格号仍停在旧已显示格",
+      "ok": true,
+      "detail": "wait=5 index=1 counter=2 / 8"
+    },
+    {
+      "name": "被点选但图未到的缩略图带 thumb-pending 虚线脉冲标记",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "旧慢格迟到后没有盖掉新选择：仍未提交 OLD（index≠2）",
+      "ok": true,
+      "detail": "index=1 wait=5"
+    },
+    {
+      "name": "切格后新增的提交日志中没有旧格 OLD",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "新格图到后画面+格号一起切到第 6 格",
+      "ok": true,
+      "detail": "counter=6 / 8 src=/media/frame/f_28ae5a2f86a7?v=eff70cc0153d natural=480"
+    },
+    {
+      "name": "等待 1.6s 后仍停在新格且未自行恢复播放",
+      "ok": true,
+      "detail": "playing=false index=5"
+    },
+    {
+      "name": "全程提交序列只到新格、从未提交旧慢格",
+      "ok": true,
+      "detail": "[0,1,5]"
+    },
+    {
+      "name": "场景 B 无 JS 错误",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "失败后播放停止（playing=false，按钮 ▶）",
+      "ok": true,
+      "detail": "playing=false"
+    },
+    {
+      "name": "停在最后显示的第 3 格（index=2，格号 3 / N）",
+      "ok": true,
+      "detail": "index=2 counter=3 / 8"
+    },
+    {
+      "name": "舞台仍是最后成功格的图片且已解码",
+      "ok": true,
+      "detail": "src=/media/frame/f_a307dd5027ee?v=6564a083168e natural=480"
+    },
+    {
+      "name": "错误层文案标出失败格与停留格",
+      "ok": true,
+      "detail": "失败格=4 停留=3"
+    },
+    {
+      "name": "胶片条失败格带 thumb-failed 红标",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重试成功后失败格与格号一起显示（第 4 格）",
+      "ok": true,
+      "detail": "counter=4 / 8 src=/media/frame/f_ba2f1c25168c?v=6cb283b56a82&_retry=2-1796247723902"
+    },
+    {
+      "name": "重试成功后失败红标移除",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重试后保持暂停（不自行恢复播放）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重试→播放后能继续顺序推进到第 6 格以后",
+      "ok": true,
+      "detail": "index=6 playing=true"
+    },
+    {
+      "name": "场景 C 无 JS 错误",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

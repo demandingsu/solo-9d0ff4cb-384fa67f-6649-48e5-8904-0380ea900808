@@ -373,6 +373,7 @@ code {
   object-fit: contain;
   display: block;
 }
+#stage-img[hidden] { display: none; }
 .stage-empty { color: var(--faint); padding: 60px 0; }
 .stage-meta {
   position: absolute;
@@ -477,6 +478,110 @@ code {
   border-radius: 5px;
   padding: 0 5px;
   font-family: ui-monospace, monospace;
+}
+.player-thumb.thumb-failed {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.28);
+  opacity: 1;
+}
+.player-thumb.thumb-failed::after {
+  content: "⚠";
+  position: absolute;
+  right: 4px;
+  top: 2px;
+  z-index: 2;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--red);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+.player-thumb.thumb-pending {
+  border-color: var(--amber-strong);
+  border-style: dashed;
+  box-shadow: 0 0 0 2px rgba(245, 165, 36, 0.28);
+  animation: thumb-pending-pulse 1s ease-in-out infinite;
+}
+@keyframes thumb-pending-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.player-thumb[aria-current="true"] { outline: none; }
+
+/* 等图提示条：浮在舞台顶部，不遮挡当前画面 */
+.stage-wait {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.68);
+  border: 1px solid rgba(245, 165, 36, 0.55);
+  color: var(--amber-strong);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  z-index: 3;
+  backdrop-filter: blur(4px);
+}
+.stage-wait[hidden], .stage-error[hidden] { display: none !important; }
+.stage-spinner {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid rgba(245, 165, 36, 0.35);
+  border-top-color: var(--amber-strong);
+  animation: stage-spin 0.8s linear infinite;
+}
+@keyframes stage-spin { to { transform: rotate(360deg); } }
+
+/* 加载失败层：盖住舞台但保留最后画面在底层 */
+.stage-error {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(8, 10, 14, 0.72);
+  backdrop-filter: blur(2px);
+}
+.stage-error-box {
+  max-width: 420px;
+  text-align: center;
+  padding: 20px 26px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: linear-gradient(180deg, rgba(40, 16, 18, 0.96), rgba(23, 12, 14, 0.96));
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55);
+}
+.stage-error-title { font-size: 16px; font-weight: 800; color: #fca5a5; margin-bottom: 6px; }
+.stage-error-sub { font-size: 13.5px; color: #e7c9c9; margin-bottom: 14px; }
+.stage-error-sub strong { color: #fff; font-family: ui-monospace, monospace; }
+
+.player-status {
+  margin-left: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-status.is-wait { color: var(--amber-strong); }
+.player-status.is-error { color: #fca5a5; }
+.player-card.has-error { border-color: rgba(248, 113, 113, 0.5); }
+
+@media (max-width: 900px) {
+  .player-status { max-width: 100%; flex-basis: 100%; margin-left: 0; }
+  .stage-wait-text { white-space: normal; text-align: center; }
 }
 
 /* ---------------- 开单选择条 ---------------- */

@@ -13,3 +13,6 @@ data/
 # OS / editor
 .DS_Store
 *.log
+
+# Node browser-test tooling (tests/player_lab)
+node_modules
